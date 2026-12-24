@@ -730,8 +730,8 @@ function TitrationModule() {
                 strokeWidth="2.5"
               />
               <circle
-                cx={`${(volumeBaseAdded / maxBaseVolume) * 90 + 5}%`}
-                cy={`${(1 - currentPH / 14) * 100}%`}
+                cx={10 + (volumeBaseAdded / maxBaseVolume) * 280}
+                cy={140 - (currentPH / 14) * 130}
                 r="6"
                 fill="#ec4899"
                 stroke="#ffffff"
