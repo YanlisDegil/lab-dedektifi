@@ -403,6 +403,9 @@ export function getElectronShells(atomicNumber) {
     remaining -= electrons
   }
 
+  // Common ground-state exceptions that affect the shell totals.
+  if (z === 24) return [2, 8, 13, 1] // Chromium: [Ar] 3d5 4s1
+
   while (shells.length > 1 && shells[shells.length - 1] === 0) shells.pop()
   return shells
 }
