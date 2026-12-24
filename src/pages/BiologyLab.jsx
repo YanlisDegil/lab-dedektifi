@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react'
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import {
@@ -397,24 +397,31 @@ function DNAModule() {
 // 5. SUCCESSIVE MITOSIS CELL DIVISION (1 → 2 → 4 → 8 CELLS)
 // ============================================================
 function MitosisModule() {
+  const divisionTimerRef = useRef(null)
   const [cellCount, setCellCount] = useState(1) // 1, 2, 4, 8
   const [isDividing, setIsDividing] = useState(false)
   const [divisionProgress, setDivisionProgress] = useState(0) // 0 to 1
   const [speedMultiplier, setSpeedMultiplier] = useState(1.0) // 0.2x to 3x
 
   // Trigger continuous smooth 3D division animation
+  useEffect(() => () => {
+    if (divisionTimerRef.current) clearInterval(divisionTimerRef.current)
+  }, [])
+
   const handleStartDivision = () => {
     if (isDividing || cellCount >= 8) return
+    if (divisionTimerRef.current) clearInterval(divisionTimerRef.current)
     setIsDividing(true)
     setDivisionProgress(0)
 
     let p = 0
     const step = 0.02 * speedMultiplier
-    const timer = setInterval(() => {
+    divisionTimerRef.current = setInterval(() => {
       p += step
       setDivisionProgress(Math.min(1, p))
       if (p >= 1) {
-        clearInterval(timer)
+        clearInterval(divisionTimerRef.current)
+        divisionTimerRef.current = null
         setIsDividing(false)
         setDivisionProgress(0)
         setCellCount((prev) => (prev === 1 ? 2 : prev === 2 ? 4 : 8))
@@ -423,6 +430,8 @@ function MitosisModule() {
   }
 
   const handleReset = () => {
+    if (divisionTimerRef.current) clearInterval(divisionTimerRef.current)
+    divisionTimerRef.current = null
     setIsDividing(false)
     setDivisionProgress(0)
     setCellCount(1)
