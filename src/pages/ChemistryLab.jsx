@@ -461,7 +461,7 @@ function PHModule() {
 
           <button
             onClick={handleAddSubstance}
-            disabled={totalVolume >= 500}
+            disabled={totalVolume + addVolume > 500}
             className="w-full btn-chemistry py-2.5 text-xs font-bold flex items-center justify-center space-x-2"
           >
             <FiPlus />
@@ -637,14 +637,14 @@ function TitrationModule() {
           <div>
             <span
               className={`font-semibold ${
-                Math.abs(volumeBaseAdded - 25) < 0.6
+                Math.abs(volumeBaseAdded - maxBaseVolume) < 0.6
                   ? 'text-emerald-400 font-bold'
                   : 'text-dark-300'
               }`}
             >
               {Math.abs(volumeBaseAdded - 25) < 0.6
                 ? 'Eşdeğerlik (Dönüm) Noktası!'
-                : volumeBaseAdded < 25
+                : volumeBaseAdded < maxBaseVolume
                 ? 'Asidik Faz'
                 : 'Bazik Faz'}
             </span>
@@ -818,7 +818,7 @@ function PeriodicTableModule() {
               <span className="text-white font-mono font-bold">{selectedElement.z}</span>
             </div>
             <div className="bg-dark-800 p-2 rounded-lg">
-              <span className="text-dark-400 block">Kütle No:</span>
+              <span className="text-dark-400 block">Atomik Kütle (u):</span>
               <span className="text-white font-mono font-bold">{selectedElement.mass}</span>
             </div>
             <div className="bg-dark-800 p-2 rounded-lg">
