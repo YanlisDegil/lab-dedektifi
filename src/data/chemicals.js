@@ -430,7 +430,7 @@ export function calculateTitrationPH(volumeBase, config = titrationConfig) {
     const excessAcid = molesAcid - molesBase
     const concentration = excessAcid / totalVolume
     return -Math.log10(concentration)
-  } else if (Math.abs(molesBase - molesAcid) < 0.0001) {
+  } else if (Math.abs(molesBase - molesAcid) < 1e-12) {
     // At equivalence point
     return 7.0
   } else {
