@@ -492,6 +492,7 @@ function MitosisModule() {
           <GiSplitCross className="text-biology text-xl" />
           <span>Mitoz Bölünme Kontrolü</span>
         </h3>
+        <p className="text-[11px] leading-relaxed text-dark-400">Bu animasyon hücre sayısının 1 → 2 → 4 → 8 artışını şematik gösterir; kromozom ve iğ ipliği hareketleri tam biyolojik ayrıntıda modellenmez.</p>
 
         {/* Next Division Button */}
         <button
