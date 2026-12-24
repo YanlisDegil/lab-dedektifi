@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react'
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import {
@@ -11,6 +11,7 @@ import {
   getElectronShells,
   calculateTitrationPH,
   getTitrationIndicatorColor,
+  titrationConfig,
 } from '../data/chemicals'
 import {
   LabBench,
@@ -108,6 +109,7 @@ function ReactionsModule() {
     setIsReacting(false)
     setProgress(0)
     setTemperature(25)
+    setBurnerOn(false)
   }
 
   useEffect(() => {
@@ -141,7 +143,7 @@ function ReactionsModule() {
   // Color changes clearly during reaction
   const liquidColor = useMemo(() => {
     if (progress === 0) return '#0284c7' // Bright saturated blue at start
-    if (currentReaction.observations?.precipitate) {
+    if (currentReaction.observations?.precipitate && progress > 0.65) {
       return '#e2e8f0'
     }
     return progress > 0.5 ? '#10b981' : '#f59e0b'
@@ -172,7 +174,7 @@ function ReactionsModule() {
               position={[0, -0.45, 0]}
               liquidLevel={0.65}
               liquidColor={liquidColor}
-              showBubbles={isReacting && (currentReaction.observations?.gasRelease || burnerOn)}
+              showBubbles={isReacting && (currentReaction.observations?.gas || currentReaction.observations?.gasRelease || burnerOn)}
               showPrecipitate={isReacting && progress > 0.65 && currentReaction.observations?.precipitate}
               precipitateColor="#ffffff"
             />
@@ -281,7 +283,7 @@ function ReactionsModule() {
             <div className="bg-dark-800/60 p-2.5 rounded-lg">
               <span className="text-dark-400 block mb-0.5">Termal Etki:</span>
               <span className="text-white font-semibold">
-                {currentReaction.deltaH < 0 ? 'Ekzotermik' : 'Endotermik'}
+                {typeof currentReaction.deltaH === 'number' ? (currentReaction.deltaH < 0 ? 'Ekzotermik' : 'Endotermik') : 'Belirtilmedi'}
               </span>
             </div>
           </div>
@@ -303,23 +305,33 @@ function PHModule() {
   const [addVolume, setAddVolume] = useState(50)
   const [dippedLitmus, setDippedLitmus] = useState(true)
 
-  // Calculate total volume and blended pH
+  // Educational approximation using free H+ and OH- concentrations.
+  // Real solutions also depend on analytical concentration and buffer equilibria.
   const { totalVolume, mixedPH } = useMemo(() => {
     let totV = 0
-    let hMoles = 0
+    let netHydrogenAmount = 0
 
     mixture.forEach((item) => {
-      totV += item.volume
-      const hConc = Math.pow(10, -item.pH)
-      hMoles += hConc * item.volume
+      const volume = Math.max(0, Number(item.volume) || 0)
+      const pH = Math.max(0, Math.min(14, Number(item.pH) || 7))
+      const hydrogen = Math.pow(10, -pH)
+      const hydroxide = Math.pow(10, pH - 14)
+      totV += volume
+      netHydrogenAmount += (hydrogen - hydroxide) * volume
     })
 
-    if (totV === 0) return { totalVolume: 0, mixedPH: 7.0 }
-    const finalHConc = hMoles / totV
-    const calculatedPH = Math.max(0, Math.min(14, -Math.log10(finalHConc)))
+    if (totV === 0 || Math.abs(netHydrogenAmount) < 1e-12) {
+      return { totalVolume: totV, mixedPH: 7.0 }
+    }
+
+    const netConcentration = netHydrogenAmount / totV
+    const calculatedPH = netConcentration > 0
+      ? -Math.log10(netConcentration)
+      : 14 + Math.log10(Math.abs(netConcentration))
+
     return {
       totalVolume: totV,
-      mixedPH: Number(calculatedPH.toFixed(2)),
+      mixedPH: Number(Math.max(0, Math.min(14, calculatedPH)).toFixed(2)),
     }
   }, [mixture])
 
@@ -486,6 +498,18 @@ function PHModule() {
                   {item.volume} mL (pH {item.pH})
                 </span>
               </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ============================================================
+// 3. TITRATION MODULE - VARIABLE DROP AMOUNTS & AUTO DRIP
+// ============================================================
+/div>
             ))}
           </div>
         </div>
