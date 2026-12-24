@@ -511,18 +511,6 @@ function PHModule() {
 // ============================================================
 // 3. TITRATION MODULE - VARIABLE DROP AMOUNTS & AUTO DRIP
 // ============================================================
-/div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================
-// 3. TITRATION MODULE - VARIABLE DROP AMOUNTS & AUTO DRIP
-// ============================================================
 function TitrationModule() {
   const dropTimerRef = useRef(null)
   const maxBaseVolume = titrationConfig.equivalenceVolume
