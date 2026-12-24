@@ -313,7 +313,8 @@ function PHModule() {
 
     mixture.forEach((item) => {
       const volume = Math.max(0, Number(item.volume) || 0)
-      const pH = Math.max(0, Math.min(14, Number(item.pH) || 7))
+      const rawPH = Number(item.pH)
+      const pH = Math.max(0, Math.min(14, Number.isFinite(rawPH) ? rawPH : 7))
       const hydrogen = Math.pow(10, -pH)
       const hydroxide = Math.pow(10, pH - 14)
       totV += volume
