@@ -147,12 +147,19 @@ export function DNAHelix({
             </mesh>
 
             {/* Hydrogen Bonds (small spheres when connected) */}
-            {unzipProgress < 0.3 && (
-              <mesh position={mid}>
-                <sphereGeometry args={[0.02, 8, 8]} />
-                <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={1} />
-              </mesh>
-            )}
+            {unzipProgress < 0.3 && Array.from({ length: info.bonds }, (_, bondIndex) => {
+              const bondPosition = new THREE.Vector3().lerpVectors(
+                pair.p1,
+                pair.p2,
+                (bondIndex + 1) / (info.bonds + 1)
+              )
+              return (
+                <mesh key={bondIndex} position={bondPosition}>
+                  <sphereGeometry args={[0.02, 8, 8]} />
+                  <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={1} />
+                </mesh>
+              )
+            })}
           </group>
         )
       })}
