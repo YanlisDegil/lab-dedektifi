@@ -41,8 +41,8 @@ export default function PhysicsLab() {
     <div className="pt-16 min-h-screen bg-dark-950 flex flex-col">
       {/* Navigation Header */}
       <div className="bg-dark-900/90 border-b border-dark-800 backdrop-blur sticky top-16 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between overflow-x-auto py-2">
-          <div className="flex space-x-2">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3 py-2">
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 snap-x snap-mandatory scrollbar-hide">
             {TABS.map((tab) => {
               const Icon = tab.icon
               const isActive = activeTab === tab.id
@@ -50,7 +50,7 @@ export default function PhysicsLab() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
+                  className={`flex min-h-11 shrink-0 snap-start items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
                       ? 'bg-physics text-white shadow-lg shadow-physics/20 font-bold'
                       : 'text-dark-300 hover:text-white hover:bg-dark-800'
