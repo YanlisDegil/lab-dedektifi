@@ -418,6 +418,7 @@ function PHModule() {
             <span>Behere Madde Ekle & Karıştır</span>
           </h3>
 
+          <p className="text-[11px] leading-relaxed text-amber-200/80">Yaklaşık model: pH değerlerinden serbest H⁺/OH⁻ iyonları hesaplanır. Gerçek çözeltilerde derişim ve tampon dengeleri sonucu değiştirebilir.</p>
           <div>
             <label className="text-xs text-dark-400 block mb-1">Eklenecek Madde:</label>
             <select
@@ -522,6 +523,8 @@ function PHModule() {
 // 3. TITRATION MODULE - VARIABLE DROP AMOUNTS & AUTO DRIP
 // ============================================================
 function TitrationModule() {
+  const dropTimerRef = useRef(null)
+  const maxBaseVolume = titrationConfig.equivalenceVolume
   const [volumeBaseAdded, setVolumeBaseAdded] = useState(0)
   const [isDripping, setIsDripping] = useState(false)
   const [dropProgress, setDropProgress] = useState(0)
@@ -536,37 +539,44 @@ function TitrationModule() {
     [currentPH]
   )
 
-  // Continuous auto-drip effect
+  // Continuous auto-drip; restart the short interval after each volume update.
   useEffect(() => {
     if (!autoDrip) return
+    if (volumeBaseAdded >= maxBaseVolume) {
+      setAutoDrip(false)
+      return
+    }
     const interval = setInterval(() => {
-      setVolumeBaseAdded((v) => {
-        if (v >= 50) {
-          setAutoDrip(false)
-          return 50
-        }
-        return v + 0.5
-      })
+      setVolumeBaseAdded((v) => Math.min(v + 0.5, maxBaseVolume))
     }, 200)
     return () => clearInterval(interval)
-  }, [autoDrip])
+  }, [autoDrip, volumeBaseAdded, maxBaseVolume])
+
+  useEffect(() => () => {
+    if (dropTimerRef.current) clearInterval(dropTimerRef.current)
+  }, [])
 
   const handleAddAmount = (amount) => {
+    if (autoDrip || isDripping || volumeBaseAdded >= maxBaseVolume) return
+    if (dropTimerRef.current) clearInterval(dropTimerRef.current)
     setIsDripping(true)
     setDropProgress(0)
     let p = 0
-    const dropTimer = setInterval(() => {
+    dropTimerRef.current = setInterval(() => {
       p += 0.25
       setDropProgress(p)
       if (p >= 1) {
-        clearInterval(dropTimer)
+        clearInterval(dropTimerRef.current)
+        dropTimerRef.current = null
         setIsDripping(false)
-        setVolumeBaseAdded((v) => Math.min(v + amount, 50))
+        setVolumeBaseAdded((v) => Math.min(v + amount, maxBaseVolume))
       }
     }, 30)
   }
 
   const handleResetTitration = () => {
+    if (dropTimerRef.current) clearInterval(dropTimerRef.current)
+    dropTimerRef.current = null
     setVolumeBaseAdded(0)
     setIsDripping(false)
     setAutoDrip(false)
@@ -578,7 +588,7 @@ function TitrationModule() {
       <div className="lg:col-span-2 glass rounded-2xl h-[320px] sm:h-[420px] lg:h-[530px] relative overflow-hidden flex flex-col">
         <div className="absolute top-4 left-4 z-10 bg-dark-900/90 backdrop-blur px-3 py-1.5 rounded-lg border border-dark-700 text-xs text-white">
           Büret: <span className="text-purple-400 font-bold">0.1M NaOH</span> | Erlenmayer:{' '}
-          <span className="text-sky-400 font-bold">0.1M HCl (25 mL)</span>
+          <span className="text-sky-400 font-bold">0.1M HCl ({titrationConfig.acid.volume} mL)</span>
         </div>
 
         <Canvas camera={{ position: [0, 1.0, 5.0], fov: 45 }} className="flex-1">
@@ -589,7 +599,7 @@ function TitrationModule() {
             <LabBench position={[0, -1.8, 0]} />
             <BuretteSetup
               position={[0, 0, 0]}
-              liquidLevel={Math.max(0.04, 1 - volumeBaseAdded / 50)}
+              liquidLevel={Math.max(0.04, 1 - volumeBaseAdded / maxBaseVolume)}
               liquidColor="#a855f7"
               isDripping={isDripping || autoDrip}
               dropProgress={dropProgress}
@@ -597,7 +607,7 @@ function TitrationModule() {
             <ErlenmeyerFlask
               position={[0, -1.75, 0]}
               scale={1.05}
-              liquidLevel={0.4 + (volumeBaseAdded / 50) * 0.3}
+              liquidLevel={0.4 + (volumeBaseAdded / maxBaseVolume) * 0.3}
               liquidColor={indicatorColor}
             />
           </Suspense>
@@ -651,27 +661,28 @@ function TitrationModule() {
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => handleAddAmount(1.0)}
-              disabled={isDripping || volumeBaseAdded >= 50}
+              disabled={isDripping || autoDrip || volumeBaseAdded >= maxBaseVolume}
               className="btn-chemistry py-2.5 text-xs font-bold"
             >
               +1 mL Damlat
             </button>
             <button
               onClick={() => handleAddAmount(5.0)}
-              disabled={isDripping || volumeBaseAdded >= 50}
+              disabled={isDripping || autoDrip || volumeBaseAdded >= maxBaseVolume}
               className="btn-chemistry py-2.5 text-xs font-bold"
             >
               +5 mL Hızlı Ekle
             </button>
             <button
               onClick={() => handleAddAmount(10.0)}
-              disabled={isDripping || volumeBaseAdded >= 50}
+              disabled={isDripping || autoDrip || volumeBaseAdded >= maxBaseVolume}
               className="btn-ghost border border-dark-700 py-2 text-xs"
             >
               +10 mL Ekle
             </button>
             <button
               onClick={() => setAutoDrip(!autoDrip)}
+              disabled={isDripping || volumeBaseAdded >= maxBaseVolume}
               className={`py-2 rounded-lg text-xs font-bold transition-all ${
                 autoDrip
                   ? 'bg-amber-500 text-dark-950 animate-pulse'
@@ -706,7 +717,7 @@ function TitrationModule() {
                 strokeWidth="2.5"
               />
               <circle
-                cx={`${(volumeBaseAdded / 50) * 90 + 5}%`}
+                cx={`${(volumeBaseAdded / maxBaseVolume) * 90 + 5}%`}
                 cy={`${(1 - currentPH / 14) * 100}%`}
                 r="6"
                 fill="#ec4899"
