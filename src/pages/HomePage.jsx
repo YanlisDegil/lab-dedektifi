@@ -27,7 +27,7 @@ export default function HomePage() {
       id: 'fizik',
       title: 'Fizik Laboratuvarı',
       subtitle: 'Devreler, Manyetosfer & Mekanik',
-      desc: 'Seri/paralel 2 ampullü devreler, aşırı gerilim patlama koruması, ayarlanabilir ağırlıklı sarkaç, Dünya manyetosferi ve 200m atış sahası.',
+      desc: 'Seri/paralel 2 ampullü devreler, aşırı gerilim patlama koruması, ayarlanabilir ağırlıklı sarkaç, Dünya manyetosferi ve 250m atış sahası.',
       path: '/fizik',
       accent: 'sky',
       tagColor: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
@@ -37,14 +37,14 @@ export default function HomePage() {
         '2 Ampul Seri & Paralel Devreler (Patlama Uyarılı)',
         'Sarkaç Kütle & Ağırlık Seçim Paneli',
         'Dünya Manyetosferi, Auroralar & Güneş Rüzgarı',
-        'Metre Çizgili 200m Atış Hareketi Sahası',
+        'Metre Çizgili 250m Atış Hareketi Sahası',
       ],
     },
     {
       id: 'biyoloji',
       title: 'Biyoloji Laboratuvarı',
       subtitle: 'Hücre Mimarisi & Akıcı Bölünme',
-      desc: 'Kristalı gerçekçi mitokondri, altıgen bitki hücresi, nükleer porlu çekirdek anatomisi ve 1 → 2 → 4 → 8 akıcı mitoz bölünme motoru.',
+      desc: 'Kristalı gerçekçi mitokondri, altıgen bitki hücresi, nükleer porlu çekirdek anatomisi ve 1 → 2 → 4 → 8 şematik hücre bölünmesi animasyonu.',
       path: '/biyoloji',
       accent: 'purple',
       tagColor: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
@@ -94,7 +94,7 @@ export default function HomePage() {
             transition={{ delay: 0.2 }}
             className="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto mb-8 leading-relaxed font-normal"
           >
-            Kimya, fizik ve biyoloji deneylerini cihazınızda doğrudan çalıştırın. Gerçek fizik motoru, formüller ve hassas üç boyutlu simülasyonlar tek bir ekranda.
+            Kimya, fizik ve biyoloji deneylerini cihazınızda doğrudan çalıştırın. Fiziksel modeller, bilimsel formüller ve etkileşimli üç boyutlu simülasyonlar tek bir ekranda.
           </motion.p>
 
           {/* Action Buttons */}
