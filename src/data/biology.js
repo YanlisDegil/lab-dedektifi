@@ -42,7 +42,7 @@ export const organelleData = {
     size: '1-10 µm uzunluğunda',
     discoveredBy: 'Albert von Kölliker (1857)',
     funFact:
-      'Mitokondri kendi DNA\\'sına sahiptir. İnsanlarda mitokondri DNA\'sı genellikle anneden aktarılır; kalıtım biçimi tüm canlı gruplarında aynı değildir.',
+      'Mitokondri kendi DNA\'sına sahiptir. İnsanlarda mitokondri DNA\'sı genellikle anneden aktarılır; kalıtım biçimi tüm canlı gruplarında aynı değildir.',
     color: '#f87171',
     plantOnly: false,
   },
