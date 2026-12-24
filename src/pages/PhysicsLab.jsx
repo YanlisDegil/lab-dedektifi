@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react'
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import {
@@ -605,6 +605,7 @@ function MagnetismModule() {
 // 5. PROJECTILE MODULE (0 - 200m)
 // ============================================================
 function ProjectileModule() {
+  const flightTimerRef = useRef(null)
   const [v0, setV0] = useState(35)
   const [angleDeg, setAngleDeg] = useState(45)
   const [gravity, setGravity] = useState(9.81)
@@ -616,17 +617,25 @@ function ProjectileModule() {
     [v0, angleDeg, gravity]
   )
 
+  useEffect(() => () => {
+    if (flightTimerRef.current) clearInterval(flightTimerRef.current)
+  }, [])
+
   const handleFire = () => {
+    if (flightTimerRef.current) clearInterval(flightTimerRef.current)
     setIsFired(true)
     setProgress(0)
-    let p = 0
-    const timer = setInterval(() => {
-      p += 0.02
-      setProgress(p)
-      if (p >= 1) {
-        clearInterval(timer)
+    let elapsedMs = 0
+    const durationMs = Math.max(1, result.flightTime * 1000)
+    flightTimerRef.current = setInterval(() => {
+      elapsedMs += 16
+      const nextProgress = Math.min(1, elapsedMs / durationMs)
+      setProgress(nextProgress)
+      if (nextProgress >= 1) {
+        clearInterval(flightTimerRef.current)
+        flightTimerRef.current = null
       }
-    }, 25)
+    }, 16)
   }
 
   return (
