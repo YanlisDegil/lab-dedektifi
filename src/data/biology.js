@@ -12,7 +12,7 @@ export const organelleData = {
     description:
       'Hücre zarı, fosfolipid çift tabakasından oluşan yarı geçirgen bir yapıdır. Seçici geçirgenlik özelliği sayesinde hücreye giren ve çıkan maddeleri düzenler. Zarın yapısında fosfolipidler, proteinler, kolesterol ve karbonhidratlar bulunur.',
     size: '7-8 nm kalınlığında',
-    discoveredBy: 'Robert Hooke (1665)',
+    discoveredBy: 'Hooke hücreleri gözlemledi; hücre zarını keşfetmedi',
     funFact:
       'Hücre zarı o kadar ince ki, bir kağıdı 10.000 kat bükseniz ancak o kalınlığa ulaşırsınız!',
     color: '#a78bfa',
@@ -42,7 +42,7 @@ export const organelleData = {
     size: '1-10 µm uzunluğunda',
     discoveredBy: 'Albert von Kölliker (1857)',
     funFact:
-      'Mitokondri kendi DNA\'sına sahiptir ve sadece anneden kalıtılır! Bilim insanları bu özelliği kullanarak insanlığın ortak atasını "Mitokondriyal Havva" olarak adlandırmıştır.',
+      'Mitokondri kendi DNA\'sına sahiptir. İnsanlarda mitokondri DNA\'sı genellikle anneden aktarılır; kalıtım biçimi tüm canlı gruplarında aynı değildir.',
     color: '#f87171',
     plantOnly: false,
   },

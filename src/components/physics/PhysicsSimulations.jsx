@@ -1,4 +1,4 @@
-import React, { useRef, useMemo, useState } from 'react'
+import React, { useEffect, useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Text, Line } from '@react-three/drei'
 import * as THREE from 'three'
@@ -14,17 +14,47 @@ export function PendulumScene({
   isPlaying = true,
 }) {
   const pivotRef = useRef()
-  const [time, setTime] = useState(0)
-
-  const omega = Math.sqrt(gravity / length)
+  const angleRef = useRef((angle0Deg * Math.PI) / 180)
+  const angularVelocityRef = useRef(0)
   const angle0Rad = (angle0Deg * Math.PI) / 180
 
+  useEffect(() => {
+    angleRef.current = angle0Rad
+    angularVelocityRef.current = 0
+  }, [angle0Rad, length, gravity])
+
+  // Integrate the nonlinear pendulum equation: theta'' = -(g/L) * sin(theta).
+  // RK4 with a capped substep keeps the simulation stable across frame-rate changes.
   useFrame((_, delta) => {
     if (!isPlaying) return
-    setTime((t) => t + delta)
-    const currentAngle = angle0Rad * Math.cos(omega * (time + delta))
+
+    let remaining = Math.min(delta, 0.05)
+    const gravityOverLength = gravity / length
+
+    while (remaining > 0) {
+      const dt = Math.min(remaining, 1 / 120)
+      const theta = angleRef.current
+      const angularVelocity = angularVelocityRef.current
+
+      const k1Theta = angularVelocity
+      const k1Velocity = -gravityOverLength * Math.sin(theta)
+
+      const k2Theta = angularVelocity + (k1Velocity * dt) / 2
+      const k2Velocity = -gravityOverLength * Math.sin(theta + (k1Theta * dt) / 2)
+
+      const k3Theta = angularVelocity + (k2Velocity * dt) / 2
+      const k3Velocity = -gravityOverLength * Math.sin(theta + (k2Theta * dt) / 2)
+
+      const k4Theta = angularVelocity + k3Velocity * dt
+      const k4Velocity = -gravityOverLength * Math.sin(theta + k3Theta * dt)
+
+      angleRef.current += (dt / 6) * (k1Theta + 2 * k2Theta + 2 * k3Theta + k4Theta)
+      angularVelocityRef.current += (dt / 6) * (k1Velocity + 2 * k2Velocity + 2 * k3Velocity + k4Velocity)
+      remaining -= dt
+    }
+
     if (pivotRef.current) {
-      pivotRef.current.rotation.z = currentAngle
+      pivotRef.current.rotation.z = angleRef.current
     }
   })
 
@@ -560,12 +590,12 @@ export function ProjectileScene({
     return pts
   }, [v0, angleRad, gravity, tTotal, scale, startX])
 
-  const distanceMarkers = [0, 20, 40, 60, 80, 100, 150, 200]
+  const distanceMarkers = [0, 20, 40, 60, 80, 100, 150, 200, 250]
 
   return (
     <group position={[0, 0, 0]}>
       <mesh position={[4, -1.25, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[22, 6]} />
+        <planeGeometry args={[24, 6]} />
         <meshStandardMaterial color="#166534" roughness={0.7} />
       </mesh>
 

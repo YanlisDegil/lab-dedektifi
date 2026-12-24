@@ -53,7 +53,7 @@ export const reactions = [
     name: 'Alkali Metal + Su',
     reactant1: 'na',
     reactant2: 'h2o',
-    equation: 'Na + H₂O → NaOH + H₂↑',
+    equation: '2Na + 2H₂O → 2NaOH + H₂↑',
     products: ['naoh', 'h2'],
     type: 'Tek Yer Değiştirme',
     observations: {
@@ -386,24 +386,36 @@ export const elements = [
 ]
 
 // Electron shell configuration for atom model visualization
-export function getElectronShells(z) {
-  const shellConfig = [2, 8, 18, 32, 32, 18, 8]
-  const shells = []
+export function getElectronShells(atomicNumber) {
+  const z = Math.max(0, Math.min(118, Math.floor(Number(atomicNumber) || 0)))
+  const orbitals = [
+    [1, 2], [2, 2], [2, 6], [3, 2], [3, 6], [4, 2],
+    [3, 10], [4, 6], [5, 2], [4, 10], [5, 6], [6, 2],
+    [4, 14], [5, 10], [6, 6], [7, 2], [5, 14], [6, 10], [7, 6],
+  ]
+  const shells = Array(7).fill(0)
   let remaining = z
-  for (let i = 0; i < shellConfig.length && remaining > 0; i++) {
-    const electrons = Math.min(remaining, shellConfig[i])
-    shells.push(electrons)
+
+  for (const [principalLevel, capacity] of orbitals) {
+    if (remaining <= 0) break
+    const electrons = Math.min(remaining, capacity)
+    shells[principalLevel - 1] += electrons
     remaining -= electrons
   }
+
+  // Common ground-state exceptions that affect the shell totals.
+  if (z === 24) return [2, 8, 13, 1] // Chromium: [Ar] 3d5 4s1
+
+  while (shells.length > 1 && shells[shells.length - 1] === 0) shells.pop()
   return shells
 }
 
 // Titration data
 export const titrationConfig = {
-  acid: { name: 'HCl', concentration: 0.1, volume: 50 }, // 50 mL of 0.1 M HCl
+  acid: { name: 'HCl', concentration: 0.1, volume: 25 }, // 25 mL of 0.1 M HCl
   base: { name: 'NaOH', concentration: 0.1 }, // 0.1 M NaOH in burette
   indicator: 'Fenolftalein',
-  equivalenceVolume: 50, // mL of NaOH needed
+  equivalenceVolume: 25, // mL of NaOH needed
 }
 
 // Calculate pH during titration of strong acid with strong base
@@ -418,7 +430,7 @@ export function calculateTitrationPH(volumeBase, config = titrationConfig) {
     const excessAcid = molesAcid - molesBase
     const concentration = excessAcid / totalVolume
     return -Math.log10(concentration)
-  } else if (Math.abs(molesBase - molesAcid) < 0.0001) {
+  } else if (Math.abs(molesBase - molesAcid) < 1e-12) {
     // At equivalence point
     return 7.0
   } else {

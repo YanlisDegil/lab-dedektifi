@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react'
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import {
@@ -36,8 +36,8 @@ export default function BiologyLab() {
     <div className="pt-16 min-h-screen bg-dark-950 flex flex-col">
       {/* Navigation Header */}
       <div className="bg-dark-900/90 border-b border-dark-800 backdrop-blur sticky top-16 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between overflow-x-auto py-2">
-          <div className="flex space-x-2">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3 py-2">
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 snap-x snap-mandatory scrollbar-hide">
             {TABS.map((tab) => {
               const Icon = tab.icon
               const isActive = activeTab === tab.id
@@ -45,7 +45,7 @@ export default function BiologyLab() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
+                  className={`flex min-h-11 shrink-0 snap-start items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
                       ? 'bg-biology text-white shadow-lg shadow-biology/20 font-bold'
                       : 'text-dark-300 hover:text-white hover:bg-dark-800'
@@ -397,24 +397,31 @@ function DNAModule() {
 // 5. SUCCESSIVE MITOSIS CELL DIVISION (1 → 2 → 4 → 8 CELLS)
 // ============================================================
 function MitosisModule() {
+  const divisionTimerRef = useRef(null)
   const [cellCount, setCellCount] = useState(1) // 1, 2, 4, 8
   const [isDividing, setIsDividing] = useState(false)
   const [divisionProgress, setDivisionProgress] = useState(0) // 0 to 1
   const [speedMultiplier, setSpeedMultiplier] = useState(1.0) // 0.2x to 3x
 
   // Trigger continuous smooth 3D division animation
+  useEffect(() => () => {
+    if (divisionTimerRef.current) clearInterval(divisionTimerRef.current)
+  }, [])
+
   const handleStartDivision = () => {
     if (isDividing || cellCount >= 8) return
+    if (divisionTimerRef.current) clearInterval(divisionTimerRef.current)
     setIsDividing(true)
     setDivisionProgress(0)
 
     let p = 0
     const step = 0.02 * speedMultiplier
-    const timer = setInterval(() => {
+    divisionTimerRef.current = setInterval(() => {
       p += step
       setDivisionProgress(Math.min(1, p))
       if (p >= 1) {
-        clearInterval(timer)
+        clearInterval(divisionTimerRef.current)
+        divisionTimerRef.current = null
         setIsDividing(false)
         setDivisionProgress(0)
         setCellCount((prev) => (prev === 1 ? 2 : prev === 2 ? 4 : 8))
@@ -423,6 +430,8 @@ function MitosisModule() {
   }
 
   const handleReset = () => {
+    if (divisionTimerRef.current) clearInterval(divisionTimerRef.current)
+    divisionTimerRef.current = null
     setIsDividing(false)
     setDivisionProgress(0)
     setCellCount(1)
@@ -483,6 +492,7 @@ function MitosisModule() {
           <GiSplitCross className="text-biology text-xl" />
           <span>Mitoz Bölünme Kontrolü</span>
         </h3>
+        <p className="text-[11px] leading-relaxed text-dark-400">Bu animasyon hücre sayısının 1 → 2 → 4 → 8 artışını şematik gösterir; kromozom ve iğ ipliği hareketleri tam biyolojik ayrıntıda modellenmez.</p>
 
         {/* Next Division Button */}
         <button

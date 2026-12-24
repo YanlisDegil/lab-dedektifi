@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react'
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import {
@@ -31,7 +31,7 @@ const TABS = [
   { id: 'pendulum', label: 'Sarkaç & Ağırlık Paneli', icon: GiPendulumSwing },
   { id: 'wave', label: 'Dalga Mekaniği', icon: GiWaveSurfer },
   { id: 'magnet', label: 'Manyetizma (Dünya & Güneş Sistemi)', icon: GiMagnet },
-  { id: 'projectile', label: 'Atış Hareketleri (200 Metre)', icon: FiTarget },
+  { id: 'projectile', label: 'Atış Hareketleri (250 Metre)', icon: FiTarget },
 ]
 
 export default function PhysicsLab() {
@@ -41,8 +41,8 @@ export default function PhysicsLab() {
     <div className="pt-16 min-h-screen bg-dark-950 flex flex-col">
       {/* Navigation Header */}
       <div className="bg-dark-900/90 border-b border-dark-800 backdrop-blur sticky top-16 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between overflow-x-auto py-2">
-          <div className="flex space-x-2">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3 py-2">
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 snap-x snap-mandatory scrollbar-hide">
             {TABS.map((tab) => {
               const Icon = tab.icon
               const isActive = activeTab === tab.id
@@ -50,7 +50,7 @@ export default function PhysicsLab() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
+                  className={`flex min-h-11 shrink-0 snap-start items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
                       ? 'bg-physics text-white shadow-lg shadow-physics/20 font-bold'
                       : 'text-dark-300 hover:text-white hover:bg-dark-800'
@@ -399,7 +399,7 @@ function PendulumModule() {
           <div className="grid grid-cols-2 gap-1.5 pt-1">
             {PLANET_GRAVITY.map((p) => (
               <button
-                key={p.name}
+                key={p.id}
                 onClick={() => setGravity(p.g)}
                 className={`p-2 rounded-lg text-xs font-semibold transition-all text-left ${
                   gravity === p.g
@@ -407,7 +407,7 @@ function PendulumModule() {
                     : 'bg-dark-800 text-dark-300 hover:bg-dark-700'
                 }`}
               >
-                <div>{p.name}</div>
+                <div>{p.label}</div>
                 <div className="text-[10px] opacity-75 font-mono">{p.g} m/s²</div>
               </button>
             ))}
@@ -605,6 +605,7 @@ function MagnetismModule() {
 // 5. PROJECTILE MODULE (0 - 200m)
 // ============================================================
 function ProjectileModule() {
+  const flightTimerRef = useRef(null)
   const [v0, setV0] = useState(35)
   const [angleDeg, setAngleDeg] = useState(45)
   const [gravity, setGravity] = useState(9.81)
@@ -616,17 +617,25 @@ function ProjectileModule() {
     [v0, angleDeg, gravity]
   )
 
+  useEffect(() => () => {
+    if (flightTimerRef.current) clearInterval(flightTimerRef.current)
+  }, [])
+
   const handleFire = () => {
+    if (flightTimerRef.current) clearInterval(flightTimerRef.current)
     setIsFired(true)
     setProgress(0)
-    let p = 0
-    const timer = setInterval(() => {
-      p += 0.02
-      setProgress(p)
-      if (p >= 1) {
-        clearInterval(timer)
+    let elapsedMs = 0
+    const durationMs = Math.max(1, result.flightTime * 1000)
+    flightTimerRef.current = setInterval(() => {
+      elapsedMs += 16
+      const nextProgress = Math.min(1, elapsedMs / durationMs)
+      setProgress(nextProgress)
+      if (nextProgress >= 1) {
+        clearInterval(flightTimerRef.current)
+        flightTimerRef.current = null
       }
-    }, 25)
+    }, 16)
   }
 
   return (
@@ -671,7 +680,7 @@ function ProjectileModule() {
 
       <div className="space-y-4">
         <div className="glass rounded-2xl p-5 space-y-4">
-          <h3 className="text-sm font-bold text-white">Atış Kontrolleri (0 - 200m)</h3>
+          <h3 className="text-sm font-bold text-white">Atış Kontrolleri (0 - 250m)</h3>
 
           <div>
             <div className="flex justify-between text-xs text-dark-300 mb-1">

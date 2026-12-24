@@ -116,7 +116,13 @@ export function calcCircuit(voltage, totalResistance) {
 /** Pendulum calculations */
 export function calcPendulum(length, gravity, angle0Deg, mass) {
   const angle0 = (angle0Deg * Math.PI) / 180
-  const period = 2 * Math.PI * Math.sqrt(length / gravity)
+  // Finite-amplitude correction to the small-angle period (series approximation).
+  const amplitudeCorrection =
+    1 +
+    (angle0 * angle0) / 16 +
+    (11 * Math.pow(angle0, 4)) / 3072 +
+    (173 * Math.pow(angle0, 6)) / 737280
+  const period = 2 * Math.PI * Math.sqrt(length / gravity) * amplitudeCorrection
   const frequency = 1 / period
   const vMax = Math.sqrt(2 * gravity * length * (1 - Math.cos(angle0)))
   const hMax = length * (1 - Math.cos(angle0))

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react'
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Stars } from '@react-three/drei'
 import {
@@ -11,6 +11,7 @@ import {
   getElectronShells,
   calculateTitrationPH,
   getTitrationIndicatorColor,
+  titrationConfig,
 } from '../data/chemicals'
 import {
   LabBench,
@@ -45,8 +46,8 @@ export default function ChemistryLab() {
     <div className="pt-16 min-h-screen bg-dark-950 flex flex-col">
       {/* Tab Navigation Header */}
       <div className="bg-dark-900/90 border-b border-dark-800 backdrop-blur sticky top-16 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between overflow-x-auto py-2">
-          <div className="flex space-x-2">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3 py-2">
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 snap-x snap-mandatory scrollbar-hide">
             {TABS.map((tab) => {
               const Icon = tab.icon
               const isActive = activeTab === tab.id
@@ -54,7 +55,7 @@ export default function ChemistryLab() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
+                  className={`flex min-h-11 shrink-0 snap-start items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
                       ? 'bg-chemistry text-dark-950 shadow-lg shadow-chemistry/20 font-bold'
                       : 'text-dark-300 hover:text-white hover:bg-dark-800'
@@ -108,6 +109,7 @@ function ReactionsModule() {
     setIsReacting(false)
     setProgress(0)
     setTemperature(25)
+    setBurnerOn(false)
   }
 
   useEffect(() => {
@@ -141,7 +143,7 @@ function ReactionsModule() {
   // Color changes clearly during reaction
   const liquidColor = useMemo(() => {
     if (progress === 0) return '#0284c7' // Bright saturated blue at start
-    if (currentReaction.observations?.precipitate) {
+    if (currentReaction.observations?.precipitate && progress > 0.65) {
       return '#e2e8f0'
     }
     return progress > 0.5 ? '#10b981' : '#f59e0b'
@@ -172,7 +174,7 @@ function ReactionsModule() {
               position={[0, -0.45, 0]}
               liquidLevel={0.65}
               liquidColor={liquidColor}
-              showBubbles={isReacting && (currentReaction.observations?.gasRelease || burnerOn)}
+              showBubbles={isReacting && (currentReaction.observations?.gas || currentReaction.observations?.gasRelease || burnerOn)}
               showPrecipitate={isReacting && progress > 0.65 && currentReaction.observations?.precipitate}
               precipitateColor="#ffffff"
             />
@@ -281,7 +283,7 @@ function ReactionsModule() {
             <div className="bg-dark-800/60 p-2.5 rounded-lg">
               <span className="text-dark-400 block mb-0.5">Termal Etki:</span>
               <span className="text-white font-semibold">
-                {currentReaction.deltaH < 0 ? 'Ekzotermik' : 'Endotermik'}
+                {typeof currentReaction.deltaH === 'number' ? (currentReaction.deltaH < 0 ? 'Ekzotermik' : 'Endotermik') : 'Belirtilmedi'}
               </span>
             </div>
           </div>
@@ -303,23 +305,34 @@ function PHModule() {
   const [addVolume, setAddVolume] = useState(50)
   const [dippedLitmus, setDippedLitmus] = useState(true)
 
-  // Calculate total volume and blended pH
+  // Educational approximation using free H+ and OH- concentrations.
+  // Real solutions also depend on analytical concentration and buffer equilibria.
   const { totalVolume, mixedPH } = useMemo(() => {
     let totV = 0
-    let hMoles = 0
+    let netHydrogenAmount = 0
 
     mixture.forEach((item) => {
-      totV += item.volume
-      const hConc = Math.pow(10, -item.pH)
-      hMoles += hConc * item.volume
+      const volume = Math.max(0, Number(item.volume) || 0)
+      const rawPH = Number(item.pH)
+      const pH = Math.max(0, Math.min(14, Number.isFinite(rawPH) ? rawPH : 7))
+      const hydrogen = Math.pow(10, -pH)
+      const hydroxide = Math.pow(10, pH - 14)
+      totV += volume
+      netHydrogenAmount += (hydrogen - hydroxide) * volume
     })
 
-    if (totV === 0) return { totalVolume: 0, mixedPH: 7.0 }
-    const finalHConc = hMoles / totV
-    const calculatedPH = Math.max(0, Math.min(14, -Math.log10(finalHConc)))
+    if (totV === 0 || Math.abs(netHydrogenAmount) < 1e-12) {
+      return { totalVolume: totV, mixedPH: 7.0 }
+    }
+
+    const netConcentration = netHydrogenAmount / totV
+    const calculatedPH = netConcentration > 0
+      ? -Math.log10(netConcentration)
+      : 14 + Math.log10(Math.abs(netConcentration))
+
     return {
       totalVolume: totV,
-      mixedPH: Number(calculatedPH.toFixed(2)),
+      mixedPH: Number(Math.max(0, Math.min(14, calculatedPH)).toFixed(2)),
     }
   }, [mixture])
 
@@ -329,6 +342,7 @@ function PHModule() {
   const liquidLevel = useMemo(() => Math.min(0.9, Math.max(0.1, totalVolume / 500)), [totalVolume])
 
   const handleAddSubstance = () => {
+    if (totalVolume + addVolume > 500) return
     setMixture((prev) => [
       ...prev,
       {
@@ -406,6 +420,7 @@ function PHModule() {
             <span>Behere Madde Ekle & Karıştır</span>
           </h3>
 
+          <p className="text-[11px] leading-relaxed text-amber-200/80">Yaklaşık model: pH değerlerinden serbest H⁺/OH⁻ iyonları hesaplanır. Gerçek çözeltilerde derişim ve tampon dengeleri sonucu değiştirebilir.</p>
           <div>
             <label className="text-xs text-dark-400 block mb-1">Eklenecek Madde:</label>
             <select
@@ -448,7 +463,7 @@ function PHModule() {
 
           <button
             onClick={handleAddSubstance}
-            disabled={totalVolume >= 500}
+            disabled={totalVolume + addVolume > 500}
             className="w-full btn-chemistry py-2.5 text-xs font-bold flex items-center justify-center space-x-2"
           >
             <FiPlus />
@@ -498,6 +513,8 @@ function PHModule() {
 // 3. TITRATION MODULE - VARIABLE DROP AMOUNTS & AUTO DRIP
 // ============================================================
 function TitrationModule() {
+  const dropTimerRef = useRef(null)
+  const maxBaseVolume = titrationConfig.equivalenceVolume
   const [volumeBaseAdded, setVolumeBaseAdded] = useState(0)
   const [isDripping, setIsDripping] = useState(false)
   const [dropProgress, setDropProgress] = useState(0)
@@ -512,37 +529,56 @@ function TitrationModule() {
     [currentPH]
   )
 
-  // Continuous auto-drip effect
+  const titrationCurvePath = useMemo(() => {
+    const points = Array.from({ length: 101 }, (_, index) => {
+      const ratio = index / 100
+      const volume = maxBaseVolume * ratio
+      const pH = calculateTitrationPH(volume)
+      const x = 10 + ratio * 280
+      const y = 140 - (pH / 14) * 130
+      return `${x.toFixed(2)},${y.toFixed(2)}`
+    })
+    return `M ${points.join(' L ')}`
+  }, [maxBaseVolume])
+
+  // Continuous auto-drip; restart the short interval after each volume update.
   useEffect(() => {
     if (!autoDrip) return
+    if (volumeBaseAdded >= maxBaseVolume) {
+      setAutoDrip(false)
+      return
+    }
     const interval = setInterval(() => {
-      setVolumeBaseAdded((v) => {
-        if (v >= 50) {
-          setAutoDrip(false)
-          return 50
-        }
-        return v + 0.5
-      })
+      setVolumeBaseAdded((v) => Math.min(v + 0.5, maxBaseVolume))
     }, 200)
     return () => clearInterval(interval)
-  }, [autoDrip])
+  }, [autoDrip, volumeBaseAdded, maxBaseVolume])
+
+  useEffect(() => () => {
+    if (dropTimerRef.current) clearInterval(dropTimerRef.current)
+  }, [])
 
   const handleAddAmount = (amount) => {
+    if (autoDrip || isDripping || volumeBaseAdded >= maxBaseVolume) return
+    if (dropTimerRef.current) clearInterval(dropTimerRef.current)
     setIsDripping(true)
     setDropProgress(0)
     let p = 0
-    const dropTimer = setInterval(() => {
+    dropTimerRef.current = setInterval(() => {
       p += 0.25
       setDropProgress(p)
       if (p >= 1) {
-        clearInterval(dropTimer)
+        clearInterval(dropTimerRef.current)
+        dropTimerRef.current = null
         setIsDripping(false)
-        setVolumeBaseAdded((v) => Math.min(v + amount, 50))
+        setVolumeBaseAdded((v) => Math.min(v + amount, maxBaseVolume))
       }
     }, 30)
   }
 
   const handleResetTitration = () => {
+    if (dropTimerRef.current) clearInterval(dropTimerRef.current)
+    dropTimerRef.current = null
     setVolumeBaseAdded(0)
     setIsDripping(false)
     setAutoDrip(false)
@@ -554,7 +590,7 @@ function TitrationModule() {
       <div className="lg:col-span-2 glass rounded-2xl h-[320px] sm:h-[420px] lg:h-[530px] relative overflow-hidden flex flex-col">
         <div className="absolute top-4 left-4 z-10 bg-dark-900/90 backdrop-blur px-3 py-1.5 rounded-lg border border-dark-700 text-xs text-white">
           Büret: <span className="text-purple-400 font-bold">0.1M NaOH</span> | Erlenmayer:{' '}
-          <span className="text-sky-400 font-bold">0.1M HCl (25 mL)</span>
+          <span className="text-sky-400 font-bold">0.1M HCl ({titrationConfig.acid.volume} mL)</span>
         </div>
 
         <Canvas camera={{ position: [0, 1.0, 5.0], fov: 45 }} className="flex-1">
@@ -565,7 +601,7 @@ function TitrationModule() {
             <LabBench position={[0, -1.8, 0]} />
             <BuretteSetup
               position={[0, 0, 0]}
-              liquidLevel={Math.max(0.04, 1 - volumeBaseAdded / 50)}
+              liquidLevel={Math.max(0.04, 1 - volumeBaseAdded / maxBaseVolume)}
               liquidColor="#a855f7"
               isDripping={isDripping || autoDrip}
               dropProgress={dropProgress}
@@ -573,7 +609,7 @@ function TitrationModule() {
             <ErlenmeyerFlask
               position={[0, -1.75, 0]}
               scale={1.05}
-              liquidLevel={0.4 + (volumeBaseAdded / 50) * 0.3}
+              liquidLevel={0.4 + (volumeBaseAdded / maxBaseVolume) * 0.3}
               liquidColor={indicatorColor}
             />
           </Suspense>
@@ -603,14 +639,14 @@ function TitrationModule() {
           <div>
             <span
               className={`font-semibold ${
-                Math.abs(volumeBaseAdded - 25) < 0.6
+                Math.abs(volumeBaseAdded - maxBaseVolume) < 0.6
                   ? 'text-emerald-400 font-bold'
                   : 'text-dark-300'
               }`}
             >
-              {Math.abs(volumeBaseAdded - 25) < 0.6
+              {Math.abs(volumeBaseAdded - maxBaseVolume) < 0.6
                 ? 'Eşdeğerlik (Dönüm) Noktası!'
-                : volumeBaseAdded < 25
+                : volumeBaseAdded < maxBaseVolume
                 ? 'Asidik Faz'
                 : 'Bazik Faz'}
             </span>
@@ -627,27 +663,28 @@ function TitrationModule() {
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => handleAddAmount(1.0)}
-              disabled={isDripping || volumeBaseAdded >= 50}
+              disabled={isDripping || autoDrip || volumeBaseAdded >= maxBaseVolume}
               className="btn-chemistry py-2.5 text-xs font-bold"
             >
               +1 mL Damlat
             </button>
             <button
               onClick={() => handleAddAmount(5.0)}
-              disabled={isDripping || volumeBaseAdded >= 50}
+              disabled={isDripping || autoDrip || volumeBaseAdded >= maxBaseVolume}
               className="btn-chemistry py-2.5 text-xs font-bold"
             >
               +5 mL Hızlı Ekle
             </button>
             <button
               onClick={() => handleAddAmount(10.0)}
-              disabled={isDripping || volumeBaseAdded >= 50}
+              disabled={isDripping || autoDrip || volumeBaseAdded >= maxBaseVolume}
               className="btn-ghost border border-dark-700 py-2 text-xs"
             >
               +10 mL Ekle
             </button>
             <button
               onClick={() => setAutoDrip(!autoDrip)}
+              disabled={isDripping || volumeBaseAdded >= maxBaseVolume}
               className={`py-2 rounded-lg text-xs font-bold transition-all ${
                 autoDrip
                   ? 'bg-amber-500 text-dark-950 animate-pulse'
@@ -673,17 +710,17 @@ function TitrationModule() {
             Titrasyon Eğrisi (Dönüm Noktası pH ~8.2)
           </h4>
           <div className="h-40 bg-dark-900 rounded-xl p-2 relative flex items-end border border-dark-800">
-            <svg className="w-full h-full overflow-visible">
+            <svg className="w-full h-full overflow-visible" viewBox="0 0 300 150" preserveAspectRatio="none" role="img" aria-label="Hesaplanan titrasyon pH eğrisi">
               <line x1="50%" y1="0" x2="50%" y2="100%" stroke="#64748b" strokeDasharray="3 3" />
               <path
-                d="M 10 140 Q 100 135, 140 120 T 160 30 T 280 15"
+                d={titrationCurvePath}
                 fill="none"
                 stroke="#10b981"
                 strokeWidth="2.5"
               />
               <circle
-                cx={`${(volumeBaseAdded / 50) * 90 + 5}%`}
-                cy={`${(1 - currentPH / 14) * 100}%`}
+                cx={10 + (volumeBaseAdded / maxBaseVolume) * 280}
+                cy={140 - (currentPH / 14) * 130}
                 r="6"
                 fill="#ec4899"
                 stroke="#ffffff"
@@ -783,7 +820,7 @@ function PeriodicTableModule() {
               <span className="text-white font-mono font-bold">{selectedElement.z}</span>
             </div>
             <div className="bg-dark-800 p-2 rounded-lg">
-              <span className="text-dark-400 block">Kütle No:</span>
+              <span className="text-dark-400 block">Atomik Kütle (u):</span>
               <span className="text-white font-mono font-bold">{selectedElement.mass}</span>
             </div>
             <div className="bg-dark-800 p-2 rounded-lg">
