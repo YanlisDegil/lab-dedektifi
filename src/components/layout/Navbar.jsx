@@ -109,6 +109,7 @@ export default function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
+            id="mobile-navigation"
             className="md:hidden glass border-t border-dark-700/50"
           >
             <div className="px-4 py-3 space-y-1">
