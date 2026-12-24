@@ -590,12 +590,12 @@ export function ProjectileScene({
     return pts
   }, [v0, angleRad, gravity, tTotal, scale, startX])
 
-  const distanceMarkers = [0, 20, 40, 60, 80, 100, 150, 200]
+  const distanceMarkers = [0, 20, 40, 60, 80, 100, 150, 200, 250]
 
   return (
     <group position={[0, 0, 0]}>
       <mesh position={[4, -1.25, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[22, 6]} />
+        <planeGeometry args={[24, 6]} />
         <meshStandardMaterial color="#166534" roughness={0.7} />
       </mesh>
 
