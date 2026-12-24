@@ -540,6 +540,18 @@ function TitrationModule() {
     [currentPH]
   )
 
+  const titrationCurvePath = useMemo(() => {
+    const points = Array.from({ length: 101 }, (_, index) => {
+      const ratio = index / 100
+      const volume = maxBaseVolume * ratio
+      const pH = calculateTitrationPH(volume)
+      const x = 10 + ratio * 280
+      const y = 140 - (pH / 14) * 130
+      return `${x.toFixed(2)},${y.toFixed(2)}`
+    })
+    return `M ${points.join(' L ')}`
+  }, [maxBaseVolume])
+
   // Continuous auto-drip; restart the short interval after each volume update.
   useEffect(() => {
     if (!autoDrip) return
@@ -709,10 +721,10 @@ function TitrationModule() {
             Titrasyon Eğrisi (Dönüm Noktası pH ~8.2)
           </h4>
           <div className="h-40 bg-dark-900 rounded-xl p-2 relative flex items-end border border-dark-800">
-            <svg className="w-full h-full overflow-visible">
+            <svg className="w-full h-full overflow-visible" viewBox="0 0 300 150" preserveAspectRatio="none" role="img" aria-label="Hesaplanan titrasyon pH eğrisi">
               <line x1="50%" y1="0" x2="50%" y2="100%" stroke="#64748b" strokeDasharray="3 3" />
               <path
-                d="M 10 140 Q 100 135, 140 120 T 160 30 T 280 15"
+                d={titrationCurvePath}
                 fill="none"
                 stroke="#10b981"
                 strokeWidth="2.5"
