@@ -39,7 +39,7 @@ export function DNAHelix({
     const pairs = []
 
     for (let i = 0; i < length; i++) {
-      const angle = i * 0.5
+      const angle = i * (2 * Math.PI / 10.5)
       const y = (i - length / 2) * pitch
       // Unzip shift
       const separation = unzipProgress * 1.5
