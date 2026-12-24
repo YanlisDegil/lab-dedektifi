@@ -14,15 +14,15 @@ export function PendulumScene({
   isPlaying = true,
 }) {
   const pivotRef = useRef()
-  const [time, setTime] = useState(0)
+  const timeRef = useRef(0)
 
   const omega = Math.sqrt(gravity / length)
   const angle0Rad = (angle0Deg * Math.PI) / 180
 
   useFrame((_, delta) => {
     if (!isPlaying) return
-    setTime((t) => t + delta)
-    const currentAngle = angle0Rad * Math.cos(omega * (time + delta))
+    timeRef.current += delta
+    const currentAngle = angle0Rad * Math.cos(omega * timeRef.current)
     if (pivotRef.current) {
       pivotRef.current.rotation.z = currentAngle
     }
