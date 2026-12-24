@@ -90,8 +90,12 @@ export default function Navbar() {
 
           {/* Mobile Menu Button */}
           <button
+            type="button"
             onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden p-2 rounded-lg text-dark-400 hover:text-white hover:bg-dark-800 transition-colors"
+            aria-label={isOpen ? 'Menüyü kapat' : 'Menüyü aç'}
+            aria-expanded={isOpen}
+            aria-controls="mobile-navigation"
+            className="md:hidden min-h-11 min-w-11 p-2 rounded-lg text-dark-400 hover:text-white hover:bg-dark-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
           >
             {isOpen ? <FiX size={24} /> : <FiMenu size={24} />}
           </button>
