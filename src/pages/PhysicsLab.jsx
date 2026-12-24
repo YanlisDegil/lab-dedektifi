@@ -31,7 +31,7 @@ const TABS = [
   { id: 'pendulum', label: 'Sarkaç & Ağırlık Paneli', icon: GiPendulumSwing },
   { id: 'wave', label: 'Dalga Mekaniği', icon: GiWaveSurfer },
   { id: 'magnet', label: 'Manyetizma (Dünya & Güneş Sistemi)', icon: GiMagnet },
-  { id: 'projectile', label: 'Atış Hareketleri (200 Metre)', icon: FiTarget },
+  { id: 'projectile', label: 'Atış Hareketleri (250 Metre)', icon: FiTarget },
 ]
 
 export default function PhysicsLab() {
@@ -680,7 +680,7 @@ function ProjectileModule() {
 
       <div className="space-y-4">
         <div className="glass rounded-2xl p-5 space-y-4">
-          <h3 className="text-sm font-bold text-white">Atış Kontrolleri (0 - 200m)</h3>
+          <h3 className="text-sm font-bold text-white">Atış Kontrolleri (0 - 250m)</h3>
 
           <div>
             <div className="flex justify-between text-xs text-dark-300 mb-1">
