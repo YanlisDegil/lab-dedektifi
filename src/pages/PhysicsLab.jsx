@@ -399,7 +399,7 @@ function PendulumModule() {
           <div className="grid grid-cols-2 gap-1.5 pt-1">
             {PLANET_GRAVITY.map((p) => (
               <button
-                key={p.name}
+                key={p.id}
                 onClick={() => setGravity(p.g)}
                 className={`p-2 rounded-lg text-xs font-semibold transition-all text-left ${
                   gravity === p.g
@@ -407,7 +407,7 @@ function PendulumModule() {
                     : 'bg-dark-800 text-dark-300 hover:bg-dark-700'
                 }`}
               >
-                <div>{p.name}</div>
+                <div>{p.label}</div>
                 <div className="text-[10px] opacity-75 font-mono">{p.g} m/s²</div>
               </button>
             ))}
