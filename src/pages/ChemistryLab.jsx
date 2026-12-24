@@ -341,6 +341,7 @@ function PHModule() {
   const liquidLevel = useMemo(() => Math.min(0.9, Math.max(0.1, totalVolume / 500)), [totalVolume])
 
   const handleAddSubstance = () => {
+    if (totalVolume + addVolume > 500) return
     setMixture((prev) => [
       ...prev,
       {
@@ -642,7 +643,7 @@ function TitrationModule() {
                   : 'text-dark-300'
               }`}
             >
-              {Math.abs(volumeBaseAdded - 25) < 0.6
+              {Math.abs(volumeBaseAdded - maxBaseVolume) < 0.6
                 ? 'Eşdeğerlik (Dönüm) Noktası!'
                 : volumeBaseAdded < maxBaseVolume
                 ? 'Asidik Faz'
