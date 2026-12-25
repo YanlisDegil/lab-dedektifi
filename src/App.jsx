@@ -7,6 +7,7 @@ const HomePage = lazy(() => import('./pages/HomePage'))
 const ChemistryLab = lazy(() => import('./pages/ChemistryLab'))
 const PhysicsLab = lazy(() => import('./pages/PhysicsLab'))
 const BiologyLab = lazy(() => import('./pages/BiologyLab'))
+const CurriculumGuide = lazy(() => import('./pages/CurriculumGuide'))
 
 function NotFoundPage() {
   const location = useLocation()
@@ -30,6 +31,7 @@ function App() {
         <Suspense fallback={<LoadingScreen />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/mufredat" element={<CurriculumGuide />} />
             {/* Turkish & English route aliases */}
             <Route path="/kimya/*" element={<ChemistryLab />} />
             <Route path="/chemistry/*" element={<Navigate to="/kimya" replace />} />
