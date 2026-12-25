@@ -192,6 +192,19 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="border-y border-slate-800 bg-slate-900/50 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-5 rounded-2xl border border-sky-500/20 bg-sky-500/5 p-6 sm:flex-row sm:items-center sm:p-8">
+          <div className="max-w-2xl">
+            <div className="mb-2 text-xs font-bold uppercase tracking-widest text-sky-300">MEB ile konu eşleştirmesi</div>
+            <h2 className="text-xl font-bold text-white sm:text-2xl">Hangi deney hangi sınıf konusuna uygun?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">Mevcut laboratuvarları müfredat konu alanlarıyla karşılaştır, eksik deneyleri ve geliştirme önerilerini incele.</p>
+          </div>
+          <Link to="/mufredat" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-sky-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-sky-300">
+            Müfredat Rehberini Aç <FiArrowRight />
+          </Link>
+        </div>
+      </section>
+
       {/* COMPACT CLEAN FOOTER */}
       <footer className="border-t border-slate-800/80 py-8 bg-slate-950/80 text-center text-xs text-slate-400 px-4">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
