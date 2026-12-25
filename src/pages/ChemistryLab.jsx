@@ -17,7 +17,6 @@ import {
   LabBench,
   Beaker,
   ErlenmeyerFlask,
-  BunsenBurner,
   BuretteSetup,
   PHMeterDevice,
   LitmusPaper,
@@ -31,6 +30,7 @@ import {
   GiThermometerHot,
 } from 'react-icons/gi'
 import { FiPlay, FiRotateCcw, FiInfo, FiSliders, FiPlus, FiTrash2 } from 'react-icons/fi'
+import CompactBurner from '../components/chemistry/CompactBurner'
 
 const TABS = [
   { id: 'reactions', label: 'Kimyasal Reaksiyonlar', icon: GiBubbles },
@@ -162,26 +162,30 @@ function ReactionsModule() {
           <span className="text-white font-mono font-bold">{temperature} °C</span>
         </div>
 
-        <Canvas camera={{ position: [0, 1.2, 4.4], fov: 45 }} className="flex-1">
+        <Canvas shadows dpr={[1, 1.6]} camera={{ position: [0, 1.05, 4.6], fov: 42 }} className="flex-1">
           {/* BRIGHT STUDIO LAB LIGHTING */}
-          <ambientLight intensity={1.1} />
-          <directionalLight position={[5, 10, 5]} intensity={1.5} />
-          <pointLight position={[-4, 5, 2]} intensity={0.9} color="#ffffff" />
-          <pointLight position={[4, 2, 3]} intensity={0.7} color="#e0f2fe" />
+          <color attach="background" args={["#080d1b"]} />
+          <fog attach="fog" args={["#080d1b", 7, 15]} />
+          <ambientLight intensity={0.72} />
+          <directionalLight castShadow position={[3, 7, 4]} intensity={2.0} shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
+          <pointLight position={[-3, 3, 2]} intensity={0.85} color="#dbeafe" />
+          <pointLight position={[2, 1, -3]} intensity={0.45} color="#38bdf8" />
           <Suspense fallback={null}>
             <LabBench position={[0, -1.2, 0]} />
             <Beaker
-              position={[0, -0.45, 0]}
+              position={[0, 0.25, 0]}
+              radius={0.68}
+              height={1.5}
               liquidLevel={0.65}
               liquidColor={liquidColor}
               showBubbles={isReacting && (currentReaction.observations?.gas || currentReaction.observations?.gasRelease || burnerOn)}
               showPrecipitate={isReacting && progress > 0.65 && currentReaction.observations?.precipitate}
               precipitateColor="#ffffff"
             />
-            <BunsenBurner
-              position={[2.0, -0.5, 0]}
+            <CompactBurner
+              position={[0, -0.8, 0]}
               isLit={burnerOn}
-              flameIntensity={1}
+              flameIntensity={0.9}
             />
             <ErlenmeyerFlask
               position={[-2.0, -1.2, 0]}
