@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { FiMenu, FiX, FiHome, FiDroplet, FiZap, FiHeart } from 'react-icons/fi'
+import { FiMenu, FiX, FiHome, FiBookOpen, FiZap } from 'react-icons/fi'
 import { GiMicroscope, GiAtom, GiDna2 } from 'react-icons/gi'
 
 const navLinks = [
@@ -9,6 +9,7 @@ const navLinks = [
   { path: '/kimya', label: 'Kimya Laboratuvarı', icon: GiAtom, color: 'text-chemistry' },
   { path: '/fizik', label: 'Fizik Laboratuvarı', icon: FiZap, color: 'text-physics' },
   { path: '/biyoloji', label: 'Biyoloji Laboratuvarı', icon: GiDna2, color: 'text-biology' },
+  { path: '/mufredat', label: 'Müfredat Rehberi', icon: FiBookOpen, color: 'text-sky-300' },
 ]
 
 export default function Navbar() {
