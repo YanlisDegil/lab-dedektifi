@@ -569,27 +569,54 @@ export function ProjectileScene({
         )
       })}
 
-      {/* A simplified classroom ball-launch stand */}
+      {/* Educational tabletop projectile-motion apparatus */}
       <group position={[startX, -1.2, 0]}>
-        <mesh position={[0, 0.06, 0]}>
-          <boxGeometry args={[1.45, 0.12, 0.9]} />
-          <meshStandardMaterial color="#334155" metalness={0.45} roughness={0.48} />
+        {/* Weighted instrument base with rubber feet */}
+        <mesh position={[0, 0.08, 0]}>
+          <boxGeometry args={[1.75, 0.16, 1.02]} />
+          <meshStandardMaterial color="#172b43" metalness={0.58} roughness={0.3} />
         </mesh>
-        <mesh position={[-0.12, 0.32, 0]}>
-          <cylinderGeometry args={[0.055, 0.07, 0.5, 18]} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.28} />
-        </mesh>
-        <group position={[0.12, 0.48, 0]} rotation={[0, 0, angleRad]}>
-          <mesh position={[0.38, 0, 0]}>
-            <boxGeometry args={[0.92, 0.07, 0.22]} />
-            <meshStandardMaterial color="#0ea5e9" metalness={0.55} roughness={0.32} />
+        {[-0.68, 0.68].map((x) => [-0.36, 0.36].map((z) => (
+          <mesh key={`${x}-${z}`} position={[x, -0.015, z]}>
+            <cylinderGeometry args={[0.11, 0.11, 0.07, 20]} />
+            <meshStandardMaterial color="#0b1220" roughness={0.86} />
           </mesh>
-          <mesh position={[0.84, 0.12, 0]}>
-            <sphereGeometry args={[0.17, 24, 24]} />
-            <meshStandardMaterial color="#f59e0b" roughness={0.28} metalness={0.12} />
+        )))}
+        {/* Upright angle-adjustment bracket */}
+        <mesh position={[-0.12, 0.38, 0]}>
+          <boxGeometry args={[0.16, 0.55, 0.62]} />
+          <meshStandardMaterial color="#64748b" metalness={0.72} roughness={0.28} />
+        </mesh>
+        {/* Graduated angle scale behind the barrel */}
+        <mesh position={[0.04, 0.52, -0.18]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.48, 0.018, 8, 64, Math.PI * 0.78]} />
+          <meshStandardMaterial color="#fbbf24" metalness={0.45} roughness={0.38} />
+        </mesh>
+        <mesh position={[0.04, 0.52, -0.17]}>
+          <cylinderGeometry args={[0.055, 0.055, 0.08, 24]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
+        </mesh>
+        {/* Pivoting, enclosed launcher tube: intentionally a lab instrument, not a weapon */}
+        <group position={[0.04, 0.55, 0]} rotation={[0, 0, angleRad]}>
+          <mesh position={[0.42, 0, 0]}>
+            <cylinderGeometry args={[0.105, 0.13, 0.92, 32]} rotation={[0, 0, -Math.PI / 2]} />
+            <meshStandardMaterial color="#0e7490" metalness={0.68} roughness={0.24} />
+          </mesh>
+          <mesh position={[0.88, 0, 0]}>
+            <cylinderGeometry args={[0.115, 0.115, 0.055, 32]} rotation={[0, 0, -Math.PI / 2]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.88} roughness={0.18} />
+          </mesh>
+          <mesh position={[0.94, 0, 0]}>
+            <sphereGeometry args={[0.135, 28, 28]} />
+            <meshStandardMaterial color="#f59e0b" roughness={0.3} metalness={0.08} />
+          </mesh>
+          <mesh position={[0.25, -0.16, 0]}>
+            <boxGeometry args={[0.34, 0.12, 0.32]} />
+            <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.32} />
           </mesh>
         </group>
-        <Text position={[0, -0.15, 0.55]} fontSize={0.12} color="#cbd5e1" anchorX="center">LABORATUVAR TOP DENEYİ</Text>
+        <Text position={[0, -0.19, 0.56]} fontSize={0.115} color="#dbeafe" anchorX="center">EĞİK ATIŞ DENEY DÜZENEĞİ</Text>
+        <Text position={[0.62, 0.93, 0.12]} fontSize={0.12} color="#fbbf24" anchorX="center">{`${angleDeg}°`}</Text>
       </group>
 
       <Line
