@@ -63,144 +63,158 @@ export function Beaker({
   position = [0, 0, 0],
   radius = 0.65,
   height = 1.5,
-  liquidLevel = 0.65, // 0 to 1
+  liquidLevel = 0.65,
   liquidColor = '#10b981',
   showBubbles = false,
+  isBoiling = false,
   showPrecipitate = false,
   precipitateColor = '#ffffff',
   label = '',
 }) {
   const bubblesRef = useRef()
-  const bubbleCount = 20
+  const steamRef = useRef()
+  const surfaceRef = useRef()
+  const bubbleCount = isBoiling ? 34 : 20
+  const liquidActualHeight = Math.max(0.08, height * liquidLevel)
 
   const bubbleData = useMemo(() => {
     return Array.from({ length: bubbleCount }, () => ({
-      x: (Math.random() - 0.5) * (radius * 1.3),
+      x: (Math.random() - 0.5) * (radius * 1.15),
       y: Math.random() * (height * Math.max(0.2, liquidLevel)),
-      z: (Math.random() - 0.5) * (radius * 1.3),
-      speed: 0.4 + Math.random() * 0.5,
-      size: 0.02 + Math.random() * 0.03,
+      z: (Math.random() - 0.5) * (radius * 1.15),
+      speed: 0.55 + Math.random() * 0.55,
+      size: isBoiling ? 0.025 + Math.random() * 0.045 : 0.02 + Math.random() * 0.03,
     }))
-  }, [bubbleCount, radius, height, liquidLevel])
+  }, [bubbleCount, radius, height, liquidLevel, isBoiling])
 
-  useFrame((_, delta) => {
-    if (!showBubbles || !bubblesRef.current) return
-    bubblesRef.current.children.forEach((child, i) => {
-      const b = bubbleData[i]
-      child.position.y += b.speed * delta
-      const topY = -height / 2 + height * liquidLevel - 0.05
-      if (child.position.y > topY) {
-        child.position.y = -height / 2 + 0.08
-      }
-    })
+  const steamData = useMemo(() => (
+    Array.from({ length: 14 }, (_, i) => ({
+      x: (Math.random() - 0.5) * radius * 0.55,
+      y: -0.12 - Math.random() * 0.55,
+      z: (Math.random() - 0.5) * radius * 0.35,
+      size: 0.055 + Math.random() * 0.075,
+      speed: 0.22 + Math.random() * 0.18,
+      phase: i * 0.7,
+    }))
+  ), [radius])
+
+  useFrame((state, delta) => {
+    if (showBubbles && bubblesRef.current) {
+      bubblesRef.current.children.forEach((child, i) => {
+        const bubble = bubbleData[i]
+        child.position.y += bubble.speed * delta * (isBoiling ? 2.3 : 1)
+        child.position.x += Math.sin(state.clock.elapsedTime * 2.1 + i) * delta * (isBoiling ? 0.035 : 0.012)
+        const topY = -height / 2 + height * liquidLevel - 0.05
+        if (child.position.y > topY) {
+          child.position.y = -height / 2 + 0.08
+          child.position.x = bubble.x
+        }
+        if (isBoiling) {
+          const pulse = 1 + Math.sin(state.clock.elapsedTime * 9 + i) * 0.15
+          child.scale.setScalar(pulse)
+        }
+      })
+    }
+
+    if (isBoiling && steamRef.current) {
+      steamRef.current.children.forEach((child, i) => {
+        const steam = steamData[i]
+        child.position.y += delta * steam.speed
+        child.position.x += Math.sin(state.clock.elapsedTime * 1.6 + steam.phase) * delta * 0.045
+        if (child.position.y > 1.12) {
+          child.position.set(steam.x, -0.12 - (i % 4) * 0.12, steam.z)
+        }
+        const fade = Math.max(0.04, 1 - Math.max(0, child.position.y) / 1.35)
+        child.material.opacity = 0.28 * fade
+        const puff = 1 + Math.sin(state.clock.elapsedTime * 2 + steam.phase) * 0.08
+        child.scale.setScalar(puff)
+      })
+    }
+
+    if (surfaceRef.current) {
+      const wobble = isBoiling ? Math.sin(state.clock.elapsedTime * 10) * 0.014 : 0
+      surfaceRef.current.position.y = liquidActualHeight / 2 + wobble
+      const ripple = isBoiling ? 1 + Math.sin(state.clock.elapsedTime * 8) * 0.012 : 1
+      surfaceRef.current.scale.set(ripple, 1, ripple)
+    }
   })
-
-  const liquidActualHeight = Math.max(0.08, height * liquidLevel)
 
   return (
     <group position={position}>
-      {/* 1. SOLID VIBRANT LIQUID BODY - RENDERED WITH FULL VOLUME VISIBILITY */}
+      {/* Liquid body */}
       {liquidLevel > 0.02 && (
         <group position={[0, -height / 2 + 0.04 + liquidActualHeight / 2, 0]}>
-          {/* Main cylindrical liquid volume */}
           <mesh renderOrder={1}>
-            <cylinderGeometry
-              args={[radius * 0.94, radius * 0.94, liquidActualHeight, 36]}
-            />
-            <meshStandardMaterial
-              color={liquidColor}
-              roughness={0.15}
-              metalness={0.1}
-              transparent={false}
-            />
+            <cylinderGeometry args={[radius * 0.94, radius * 0.94, liquidActualHeight, 48]} />
+            <meshStandardMaterial color={liquidColor} roughness={0.15} metalness={0.08} />
           </mesh>
-
-          {/* Meniscus / Top Liquid Surface Disk */}
-          <mesh
-            position={[0, liquidActualHeight / 2, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            renderOrder={2}
-          >
-            <circleGeometry args={[radius * 0.94, 36]} />
-            <meshStandardMaterial
-              color={liquidColor}
-              roughness={0.05}
-              metalness={0.25}
-            />
+          <mesh ref={surfaceRef} position={[0, liquidActualHeight / 2, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+            <circleGeometry args={[radius * 0.94, 48]} />
+            <meshStandardMaterial color={liquidColor} roughness={0.08} metalness={0.12} />
           </mesh>
         </group>
       )}
 
-      {/* 2. PRECIPITATE LAYER AT BOTTOM IF ANY */}
+      {/* Precipitate layer */}
       {showPrecipitate && (
         <mesh position={[0, -height / 2 + 0.08, 0]} renderOrder={3}>
           <cylinderGeometry args={[radius * 0.93, radius * 0.93, 0.1, 36]} />
-          <meshStandardMaterial
-            color={precipitateColor}
-            roughness={0.9}
-            emissive={precipitateColor}
-            emissiveIntensity={0.3}
-          />
+          <meshStandardMaterial color={precipitateColor} roughness={0.9} emissive={precipitateColor} emissiveIntensity={0.3} />
         </mesh>
       )}
 
-      {/* 3. ACTIVE RISING BUBBLES */}
+      {/* Rising bubbles become faster and more numerous while boiling */}
       {showBubbles && (
         <group ref={bubblesRef} renderOrder={4}>
-          {bubbleData.map((b, i) => (
-            <mesh key={i} position={[b.x, -height / 2 + b.y, b.z]}>
-              <sphereGeometry args={[b.size, 10, 10]} />
-              <meshBasicMaterial color="#ffffff" transparent opacity={0.9} />
+          {bubbleData.map((bubble, i) => (
+            <mesh key={i} position={[bubble.x, -height / 2 + bubble.y, bubble.z]}>
+              <sphereGeometry args={[bubble.size, 12, 12]} />
+              <meshPhysicalMaterial
+                color="#effaff"
+                transparent
+                opacity={0.78}
+                roughness={0.08}
+                metalness={0.02}
+                transmission={0.2}
+              />
             </mesh>
           ))}
         </group>
       )}
 
-      {/* 4. REALISTIC GLASS WALLS (depthWrite: false so liquid behind is NEVER hidden!) */}
+      {/* Soft steam puffs rising and fading above the beaker */}
+      {isBoiling && (
+        <group ref={steamRef} position={[0, height / 2 + 0.07, 0]} renderOrder={8}>
+          {steamData.map((steam, i) => (
+            <mesh key={i} position={[steam.x, steam.y, steam.z]} scale={steam.size / 0.1}>
+              <sphereGeometry args={[0.1, 12, 12]} />
+              <meshBasicMaterial color="#dbeafe" transparent opacity={0.25} depthWrite={false} />
+            </mesh>
+          ))}
+        </group>
+      )}
+
+      {/* Clear glass walls */}
       <mesh position={[0, 0, 0]} renderOrder={5}>
-        <cylinderGeometry args={[radius, radius, height, 36, 1, true]} />
-        <meshStandardMaterial
-          color="#f8fafc"
-          transparent
-          opacity={0.32}
-          roughness={0.06}
-          metalness={0.2}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
+        <cylinderGeometry args={[radius, radius, height, 48, 1, true]} />
+        <meshStandardMaterial color="#f8fafc" transparent opacity={0.32} roughness={0.06} metalness={0.2} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Glass Bottom Base */}
+      {/* Glass bottom and rim */}
       <mesh position={[0, -height / 2 + 0.02, 0]} renderOrder={5}>
         <cylinderGeometry args={[radius, radius, 0.05, 36]} />
-        <meshStandardMaterial
-          color="#e2e8f0"
-          transparent
-          opacity={0.5}
-          roughness={0.1}
-          metalness={0.2}
-          depthWrite={false}
-        />
+        <meshStandardMaterial color="#e2e8f0" transparent opacity={0.5} roughness={0.1} metalness={0.2} depthWrite={false} />
       </mesh>
-
-      {/* Beaded Glass Rim */}
       <mesh position={[0, height / 2, 0]} rotation={[Math.PI / 2, 0, 0]} renderOrder={6}>
         <torusGeometry args={[radius, 0.035, 16, 36]} />
         <meshStandardMaterial color="#ffffff" roughness={0.1} metalness={0.3} />
       </mesh>
-
-      {/* Spout */}
       <mesh position={[radius * 0.95, height / 2 - 0.02, 0]} rotation={[0, 0, -0.6]} renderOrder={6}>
         <coneGeometry args={[0.1, 0.16, 16]} />
-        <meshStandardMaterial
-          color="#ffffff"
-          transparent
-          opacity={0.4}
-          depthWrite={false}
-        />
+        <meshStandardMaterial color="#ffffff" transparent opacity={0.4} depthWrite={false} />
       </mesh>
 
-      {/* White Graduation Lines and Labels */}
+      {/* White graduation lines and labels */}
       {[0.25, 0.5, 0.75].map((lvl, i) => {
         const y = -height / 2 + height * lvl
         return (
@@ -209,33 +223,15 @@ export function Beaker({
               <boxGeometry args={[0.015, 0.16, 0.01]} />
               <meshBasicMaterial color="#ffffff" />
             </mesh>
-            <Text
-              position={[0.02, 0, 0.08]}
-              fontSize={0.09}
-              color="#ffffff"
-              anchorX="left"
-              anchorY="middle"
-              outlineWidth={0.01}
-              outlineColor="#000000"
-            >
+            <Text position={[0.02, 0, 0.08]} fontSize={0.09} color="#ffffff" anchorX="left" anchorY="middle" outlineWidth={0.01} outlineColor="#000000">
               {`${Math.round(lvl * 500)} mL`}
             </Text>
           </group>
         )
       })}
 
-      {/* 3D Title Label */}
       {label && (
-        <Text
-          position={[0, height / 2 + 0.28, 0]}
-          fontSize={0.13}
-          color="#ffffff"
-          anchorX="center"
-          anchorY="middle"
-          outlineWidth={0.02}
-          outlineColor="#000000"
-          renderOrder={8}
-        >
+        <Text position={[0, height / 2 + 0.28, 0]} fontSize={0.13} color="#ffffff" anchorX="center" anchorY="middle" outlineWidth={0.02} outlineColor="#000000" renderOrder={8}>
           {label}
         </Text>
       )}

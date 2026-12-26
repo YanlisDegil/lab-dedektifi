@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useMemo } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useLoader } from '@react-three/fiber'
 import { Text, Line } from '@react-three/drei'
 import * as THREE from 'three'
 
@@ -234,32 +234,42 @@ function WaveBead({ x, amplitude, frequency, mode }) {
 // ============================================================
 export function EarthMagnetismScene({ showFieldLines = true, showSolarWind = true }) {
   const earthRef = useRef()
+  const cloudsRef = useRef()
   const magnetosphereRef = useRef()
+  const [surfaceTexture, cloudsTexture, normalTexture] = useLoader(THREE.TextureLoader, [
+    'https://unpkg.com/three@0.170.0/examples/textures/planets/earth_atmos_2048.jpg',
+    'https://unpkg.com/three@0.170.0/examples/textures/planets/earth_clouds_1024.png',
+    'https://unpkg.com/three@0.170.0/examples/textures/planets/earth_normal_2048.jpg',
+  ])
+
+  useEffect(() => {
+    surfaceTexture.colorSpace = THREE.SRGBColorSpace
+    cloudsTexture.colorSpace = THREE.SRGBColorSpace
+  }, [surfaceTexture, cloudsTexture])
 
   useFrame((state) => {
-    if (earthRef.current) {
-      earthRef.current.rotation.y = state.clock.elapsedTime * 0.15
-    }
-    if (magnetosphereRef.current) {
-      magnetosphereRef.current.rotation.y = state.clock.elapsedTime * 0.05
-    }
+    const time = state.clock.elapsedTime
+    if (earthRef.current) earthRef.current.rotation.y = time * 0.055
+    if (cloudsRef.current) cloudsRef.current.rotation.y = time * 0.067
+    if (magnetosphereRef.current) magnetosphereRef.current.rotation.y = time * 0.018
   })
 
-  // Dipole curves around Earth
+  // Dipole field lines: r = L * sin(theta)^2. Several L values show
+  // the field's three-dimensional shape around the tilted magnetic axis.
   const earthDipoleLines = useMemo(() => {
     const curves = []
-    const lineCount = 14
+    const lineCount = 28
+    const shellLevels = [1.9, 2.15, 2.4, 2.7, 3.05]
     for (let i = 0; i < lineCount; i++) {
-      const angle = (i / lineCount) * Math.PI * 2
-      const radius = 2.4 + (i % 3) * 0.9
+      const azimuth = (i / lineCount) * Math.PI * 2
+      const L = shellLevels[i % shellLevels.length]
       const points = []
-      for (let step = 0; step <= 32; step++) {
-        const theta = (step / 32) * Math.PI
-        const r = radius * Math.sin(theta)
-        const x = Math.cos(angle) * r
-        const y = 3.2 * Math.cos(theta)
-        const z = Math.sin(angle) * r
-        points.push(new THREE.Vector3(x, y, z))
+      for (let step = 0; step <= 64; step++) {
+        const theta = 0.12 + (step / 64) * (Math.PI - 0.24)
+        const r = L * Math.sin(theta) ** 2
+        const radial = r * Math.sin(theta)
+        const y = r * Math.cos(theta)
+        points.push(new THREE.Vector3(Math.cos(azimuth) * radial, y, Math.sin(azimuth) * radial))
       }
       curves.push(new THREE.CatmullRomCurve3(points))
     }
@@ -268,117 +278,55 @@ export function EarthMagnetismScene({ showFieldLines = true, showSolarWind = tru
 
   return (
     <group position={[0, 0, 0]}>
-      {/* 23.5 Degree Axial Tilt of Earth */}
       <group rotation={[0, 0, 0.41]}>
-        {/* ROTATING EARTH GLOBE */}
         <group ref={earthRef}>
-          {/* Deep Navy Ocean Sphere */}
           <mesh>
-            <sphereGeometry args={[1.5, 48, 48]} />
-            <meshStandardMaterial
-              color="#0284c7"
-              roughness={0.2}
-              metalness={0.1}
-            />
+            <sphereGeometry args={[1.5, 96, 96]} />
+            <meshStandardMaterial map={surfaceTexture} normalMap={normalTexture} normalScale={[0.38, 0.38]} roughness={0.88} metalness={0.02} />
           </mesh>
-
-          {/* Procedural Continents (Eurasia, Americas, Africa landmasses) */}
-          {[
-            // Africa/Europe
-            { pos: [0, 0.4, 1.4], size: [0.6, 0.8, 0.2] },
-            // Asia
-            { pos: [0.8, 0.6, 1.0], size: [0.9, 0.7, 0.2] },
-            // North America
-            { pos: [-0.9, 0.7, -0.9], size: [0.8, 0.7, 0.2] },
-            // South America
-            { pos: [-0.6, -0.5, -1.2], size: [0.5, 0.8, 0.2] },
-            // Australia
-            { pos: [1.1, -0.6, -0.7], size: [0.5, 0.4, 0.2] },
-            // Antarctica ice cap
-            { pos: [0, -1.45, 0], size: [0.9, 0.2, 0.9] },
-            // Arctic ice cap
-            { pos: [0, 1.45, 0], size: [0.8, 0.2, 0.8] },
-          ].map((land, idx) => (
-            <mesh key={idx} position={land.pos}>
-              <sphereGeometry args={[0.4, 16, 16]} />
-              <meshStandardMaterial
-                color={land.pos[1] > 1.2 || land.pos[1] < -1.2 ? '#f8fafc' : '#15803d'}
-                roughness={0.8}
-              />
+          <group ref={cloudsRef}>
+            <mesh>
+              <sphereGeometry args={[1.515, 72, 72]} />
+              <meshBasicMaterial map={cloudsTexture} transparent opacity={0.62} depthWrite={false} />
             </mesh>
-          ))}
-
-          {/* Translucent Atmosphere Glow Layer */}
+          </group>
           <mesh>
-            <sphereGeometry args={[1.58, 36, 36]} />
-            <meshStandardMaterial
-              color="#7dd3fc"
-              transparent
-              opacity={0.18}
-              side={THREE.BackSide}
-            />
+            <sphereGeometry args={[1.59, 64, 64]} />
+            <meshBasicMaterial color="#38bdf8" transparent opacity={0.13} side={THREE.BackSide} depthWrite={false} />
           </mesh>
         </group>
 
-        {/* Geographic Rotational Axis Pole Pin */}
-        <mesh position={[0, 0, 0]}>
-          <cylinderGeometry args={[0.02, 0.02, 3.8, 12]} />
-          <meshStandardMaterial color="#ffffff" metalness={0.9} />
+        <mesh>
+          <cylinderGeometry args={[0.012, 0.012, 3.75, 12]} />
+          <meshBasicMaterial color="#e2e8f0" transparent opacity={0.55} />
         </mesh>
-        <Text position={[0, 2.1, 0]} fontSize={0.18} color="#ffffff">
-          Coğrafi Kuzey (North)
-        </Text>
-        <Text position={[0, -2.1, 0]} fontSize={0.18} color="#ffffff">
-          Coğrafi Güney (South)
-        </Text>
+        <Text position={[0, 2.03, 0]} fontSize={0.16} color="#ffffff">Kuzey Kutbu</Text>
+        <Text position={[0, -2.03, 0]} fontSize={0.16} color="#ffffff">Güney Kutbu</Text>
 
-        {/* Polar Aurora Glow Rings (Kutup Işıkları - Aurora Borealis / Australis) */}
-        <mesh position={[0, 1.45, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.45, 0.06, 12, 36]} />
-          <meshStandardMaterial
-            color="#22c55e"
-            emissive="#10b981"
-            emissiveIntensity={2.5}
-            transparent
-            opacity={0.8}
-          />
+        <mesh position={[0, 1.43, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.47, 0.045, 12, 64]} />
+          <meshStandardMaterial color="#22c55e" emissive="#10b981" emissiveIntensity={2.1} transparent opacity={0.8} />
         </mesh>
-        <mesh position={[0, -1.45, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.45, 0.06, 12, 36]} />
-          <meshStandardMaterial
-            color="#a855f7"
-            emissive="#8b5cf6"
-            emissiveIntensity={2.5}
-            transparent
-            opacity={0.8}
-          />
+        <mesh position={[0, -1.43, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.47, 0.045, 12, 64]} />
+          <meshStandardMaterial color="#a855f7" emissive="#8b5cf6" emissiveIntensity={2.0} transparent opacity={0.72} />
         </mesh>
       </group>
 
-      {/* Earth's Giant Geomagnetic Field Lines (Magnetosphere) */}
       {showFieldLines && (
         <group ref={magnetosphereRef} rotation={[0, 0, 0.41 - 0.2]}>
           {earthDipoleLines.map((curve, idx) => (
             <mesh key={idx}>
-              <tubeGeometry args={[curve, 48, 0.02, 8, false]} />
-              <meshStandardMaterial
-                color="#38bdf8"
-                emissive="#0284c7"
-                emissiveIntensity={0.8}
-                transparent
-                opacity={0.45}
-              />
+              <tubeGeometry args={[curve, 72, idx % 4 === 0 ? 0.018 : 0.012, 8, false]} />
+              <meshStandardMaterial color={idx % 4 === 0 ? "#67e8f9" : "#38bdf8"} emissive="#0284c7" emissiveIntensity={idx % 4 === 0 ? 1.1 : 0.65} transparent opacity={idx % 4 === 0 ? 0.62 : 0.38} />
             </mesh>
           ))}
         </group>
       )}
 
-      {/* Solar Wind Charged Particles Deflected around Earth */}
       {showSolarWind && (
         <group position={[-5, 0, 0]}>
-          {Array.from({ length: 24 }).map((_, i) => (
-            <SolarParticle key={i} index={i} />
-          ))}
+          {Array.from({ length: 32 }).map((_, i) => <SolarParticle key={i} index={i} />)}
         </group>
       )}
     </group>
@@ -621,17 +569,27 @@ export function ProjectileScene({
         )
       })}
 
+      {/* A simplified classroom ball-launch stand */}
       <group position={[startX, -1.2, 0]}>
-        <mesh position={[0, 0.15, 0]}>
-          <cylinderGeometry args={[0.35, 0.45, 0.3, 16]} />
-          <meshStandardMaterial color="#475569" metalness={0.8} />
+        <mesh position={[0, 0.06, 0]}>
+          <boxGeometry args={[1.45, 0.12, 0.9]} />
+          <meshStandardMaterial color="#334155" metalness={0.45} roughness={0.48} />
         </mesh>
-        <group rotation={[0, 0, angleRad]}>
-          <mesh position={[0.45, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.15, 0.2, 0.95, 16]} />
-            <meshStandardMaterial color="#0284c7" metalness={0.8} roughness={0.2} />
+        <mesh position={[-0.12, 0.32, 0]}>
+          <cylinderGeometry args={[0.055, 0.07, 0.5, 18]} />
+          <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.28} />
+        </mesh>
+        <group position={[0.12, 0.48, 0]} rotation={[0, 0, angleRad]}>
+          <mesh position={[0.38, 0, 0]}>
+            <boxGeometry args={[0.92, 0.07, 0.22]} />
+            <meshStandardMaterial color="#0ea5e9" metalness={0.55} roughness={0.32} />
+          </mesh>
+          <mesh position={[0.84, 0.12, 0]}>
+            <sphereGeometry args={[0.17, 24, 24]} />
+            <meshStandardMaterial color="#f59e0b" roughness={0.28} metalness={0.12} />
           </mesh>
         </group>
+        <Text position={[0, -0.15, 0.55]} fontSize={0.12} color="#cbd5e1" anchorX="center">LABORATUVAR TOP DENEYİ</Text>
       </group>
 
       <Line

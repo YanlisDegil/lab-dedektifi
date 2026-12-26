@@ -126,19 +126,16 @@ function ReactionsModule() {
     return () => clearInterval(timer)
   }, [isReacting])
 
+  // Water heats to its boiling point. While heat is supplied, temperature
+  // stays at 100 C as energy is used for the phase change.
   useEffect(() => {
-    if (burnerOn) {
-      const interval = setInterval(() => {
-        setTemperature((t) => Math.min(t + 2, 100))
-      }, 200)
-      return () => clearInterval(interval)
-    } else {
-      const interval = setInterval(() => {
-        setTemperature((t) => Math.max(t - 1, 25))
-      }, 500)
-      return () => clearInterval(interval)
-    }
+    const interval = burnerOn
+      ? setInterval(() => setTemperature((t) => Math.min(100, t + 1)), 180)
+      : setInterval(() => setTemperature((t) => Math.max(25, t - 1)), 500)
+    return () => clearInterval(interval)
   }, [burnerOn])
+
+  const isWaterBoiling = temperature >= 100
 
   // Color changes clearly during reaction
   const liquidColor = useMemo(() => {
@@ -159,7 +156,7 @@ function ReactionsModule() {
 
         <div className="absolute top-4 right-4 z-10 flex items-center space-x-2 bg-dark-900/90 backdrop-blur px-3 py-1.5 rounded-lg border border-dark-700 text-xs">
           <GiThermometerHot className="text-amber-400 text-base" />
-          <span className="text-white font-mono font-bold">{temperature} °C</span>
+          <span className="text-white font-mono font-bold">{temperature} °C</span><span className={`ml-2 text-[10px] font-black ${isWaterBoiling ? "text-cyan-300" : burnerOn ? "text-amber-300" : "text-dark-400"}`}>{isWaterBoiling ? "KAYNIYOR" : burnerOn ? "ISINIYOR" : "SOĞUYOR"}</span>
         </div>
 
         <Canvas shadows dpr={[1, 1.6]} camera={{ position: [0, 1.05, 4.6], fov: 42 }} className="flex-1">
@@ -178,7 +175,8 @@ function ReactionsModule() {
               height={1.5}
               liquidLevel={0.65}
               liquidColor={liquidColor}
-              showBubbles={isReacting && (currentReaction.observations?.gas || currentReaction.observations?.gasRelease || burnerOn)}
+              showBubbles={(isReacting && (currentReaction.observations?.gas || currentReaction.observations?.gasRelease)) || isWaterBoiling}
+              isBoiling={isWaterBoiling}
               showPrecipitate={isReacting && progress > 0.65 && currentReaction.observations?.precipitate}
               precipitateColor="#ffffff"
             />
@@ -266,6 +264,11 @@ function ReactionsModule() {
             <GiFlame className={burnerOn ? 'text-amber-400 animate-bounce' : ''} />
             <span>{burnerOn ? 'Bek Alevini Kapat' : 'Bek Alevi ile Isıt'}</span>
           </button>
+          <p className="mt-2 text-[11px] leading-relaxed text-dark-400">
+            {isWaterBoiling
+              ? 'Kaynama başladı: su 100 °C seviyesinde kalır; ısı enerjisi sıvının buhara dönüşmesine harcanır.'
+              : `Su ${temperature} °C. Kaynama için 100 °C seviyesine ulaşması gerekiyor.`}
+          </p>
         </div>
 
         {/* Reaction Details */}
