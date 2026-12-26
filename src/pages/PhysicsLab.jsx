@@ -49,7 +49,14 @@ export default function PhysicsLab() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={(event) => {
+                    setActiveTab(tab.id)
+                    event.currentTarget.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'nearest',
+                      inline: 'center',
+                    })
+                  }}
                   className={`flex min-h-11 shrink-0 snap-start items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
                       ? 'bg-physics text-white shadow-lg shadow-physics/20 font-bold'
@@ -618,24 +625,30 @@ function ProjectileModule() {
   )
 
   useEffect(() => () => {
-    if (flightTimerRef.current) clearInterval(flightTimerRef.current)
+    if (flightTimerRef.current !== null) cancelAnimationFrame(flightTimerRef.current)
   }, [])
 
   const handleFire = () => {
-    if (flightTimerRef.current) clearInterval(flightTimerRef.current)
+    if (flightTimerRef.current !== null) cancelAnimationFrame(flightTimerRef.current)
     setIsFired(true)
     setProgress(0)
-    let elapsedMs = 0
+
+    // Drive the classroom ball trajectory from wall-clock elapsed time,
+    // not from an assumed 16 ms per frame (which drifts on slow devices).
+    const startedAt = performance.now()
     const durationMs = Math.max(1, result.flightTime * 1000)
-    flightTimerRef.current = setInterval(() => {
-      elapsedMs += 16
-      const nextProgress = Math.min(1, elapsedMs / durationMs)
+    const animateFlight = (now) => {
+      const nextProgress = Math.min(1, (now - startedAt) / durationMs)
       setProgress(nextProgress)
-      if (nextProgress >= 1) {
-        clearInterval(flightTimerRef.current)
+
+      if (nextProgress < 1) {
+        flightTimerRef.current = requestAnimationFrame(animateFlight)
+      } else {
         flightTimerRef.current = null
       }
-    }, 16)
+    }
+
+    flightTimerRef.current = requestAnimationFrame(animateFlight)
   }
 
   return (
@@ -680,7 +693,7 @@ function ProjectileModule() {
 
       <div className="space-y-4">
         <div className="glass rounded-2xl p-5 space-y-4">
-          <h3 className="text-sm font-bold text-white">Atış Kontrolleri (0 - 250m)</h3>
+          <h3 className="text-sm font-bold text-white">Top Atışı Deneyi</h3>
 
           <div>
             <div className="flex justify-between text-xs text-dark-300 mb-1">
@@ -719,7 +732,7 @@ function ProjectileModule() {
             className="w-full btn-physics py-3 text-sm flex items-center justify-center space-x-2 font-bold"
           >
             <FiTarget />
-            <span>Topu Ateşle ({v0} m/s)</span>
+            <span>Topu Fırlat ({v0} m/s)</span>
           </button>
         </div>
       </div>
